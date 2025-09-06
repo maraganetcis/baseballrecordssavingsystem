@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>야구팀 기록 관리 프로그램</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background-color: #f4f4f4;
+        }
+        h1, h2 {
+            color: #333;
+            text-align: center;
+        }
+        .container {
+            max-width: 800px;
+            margin: auto;
+            background: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+        .form-section, .data-section {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+        }
+        input[type="text"], input[type="number"], select {
+            width: 100%;
+            padding: 8px;
+            margin-bottom: 10px;
+            border-radius: 4px;
+            border: 1px solid #ddd;
+            box-sizing: border-box;
+        }
+        button {
+            background-color: #007BFF;
+            color: white;
+            padding: 10px 15px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            width: 100%;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 8px;
+            text-align: left;
+        }
+        th {
+            background-color: #f2f2f2;
+        }
+        #teamData th, #teamData td {
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>야구팀 기록 관리</h1>
+
+        <div class="form-section">
+            <h2>팀/선수 추가</h2>
+            <form id="addTeamForm">
+                <label for="teamName">팀 이름:</label>
+                <input type="text" id="teamName" required>
+                <button type="submit">팀 추가</button>
+            </form>
+            <br>
+            <form id="addPlayerForm">
+                <label for="teamSelectForPlayer">팀 선택:</label>
+                <select id="teamSelectForPlayer" required></select>
+                <label for="playerName">선수 이름:</label>
+                <input type="text" id="playerName" required>
+                <button type="submit">선수 추가</button>
+            </form>
+        </div>
+
+        <div class="form-section">
+            <h2>기록 입력</h2>
+            <form id="recordStatsForm">
+                <label for="teamSelectForStats">팀 선택:</label>
+                <select id="teamSelectForStats" required></select>
+                <label for="playerSelectForStats">선수 선택:</label>
+                <select id="playerSelectForStats" required></select>
+                <label for="homeruns">홈런:</label>
+                <input type="number" id="homeruns" min="0" value="0">
+                <label for="hits">안타:</label>
+                <input type="number" id="hits" min="0" value="0">
+                <label for="pitches">총 투구 수:</label>
+                <input type="number" id="pitches" min="0" value="0">
+                <label for="strikes">스트라이크:</label>
+                <input type="number" id="strikes" min="0" value="0">
+                <label for="saves">세이브:</label>
+                <input type="number" id="saves" min="0" value="0">
+                <button type="submit">기록 업데이트</button>
+            </form>
+        </div>
+
+        <div class="data-section">
+            <h2>기록 현황</h2>
+            <div id="teamData"></div>
+        </div>
+    </div>
+
+    <script>
+        const teams = {};
+
+        // DOM 요소 가져오기
+        const addTeamForm = document.getElementById('addTeamForm');
+        const teamNameInput = document.getElementById('teamName');
+        const teamSelectForPlayer = document.getElementById('teamSelectForPlayer');
+        const teamSelectForStats = document.getElementById('teamSelectForStats');
+
+        const addPlayerForm = document.getElementById('addPlayerForm');
+        const playerNameInput = document.getElementById('playerName');
+        
+        const recordStatsForm = document.getElementById('recordStatsForm');
+        const playerSelectForStats = document.getElementById('playerSelectForStats');
+        const homerunsInput = document.getElementById('homeruns');
+        const hitsInput = document.getElementById('hits');
+        const pitchesInput = document.getElementById('pitches');
+        const strikesInput = document.getElementById('strikes');
+        const savesInput = document.getElementById('saves');
+        
+        const teamDataContainer = document.getElementById('teamData');
+
+        // 팀 추가 이벤트
+        addTeamForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            const teamName = teamNameInput.value.trim();
+            if (teamName && !teams[teamName]) {
+                teams[teamName] = {};
+                updateTeamSelects();
+                teamNameInput.value = '';
+                renderTeamData();
+            } else if (teams[teamName]) {
+                alert('이미 존재하는 팀 이름입니다.');
+            }
+        });
+
+        // 선수 추가 이벤트
+        addPlayerForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            const selectedTeam = teamSelectForPlayer.value;
+            const playerName = playerNameInput.value.trim();
+            if (selectedTeam && playerName && !teams[selectedTeam][playerName]) {
+                teams[selectedTeam][playerName] = {
+                    homeruns: 0,
+                    hits: 0,
+                    pitches: 0,
+                    strikes: 0,
+                    saves: 0
+                };
+                playerNameInput.value = '';
+                renderTeamData();
+                updatePlayerSelectForStats();
+            } else if (teams[selectedTeam][playerName]) {
+                alert('이미 존재하는 선수 이름입니다.');
+            }
+        });
+
+        // 기록 업데이트 이벤트
+        recordStatsForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            const team = teamSelectForStats.value;
+            const player = playerSelectForStats.value;
+            if(team && player) {
+                const stats = teams[team][player];
+                stats.homeruns = parseInt(homerunsInput.value);
+                stats.hits = parseInt(hitsInput.value);
+                stats.pitches = parseInt(pitchesInput.value);
+                stats.strikes = parseInt(strikesInput.value);
+                stats.saves = parseInt(savesInput.value);
+                renderTeamData();
+            }
+        });
+
+        // 팀 선택 시 선수 목록 업데이트 (기록 입력 폼)
+        teamSelectForStats.addEventListener('change', updatePlayerSelectForStats);
+
+        // 선수 선택 시 해당 선수의 현재 기록을 입력 폼에 표시
+        playerSelectForStats.addEventListener('change', function() {
+            const team = teamSelectForStats.value;
+            const player = this.value;
+            if(team && player) {
+                const stats = teams[team][player];
+                homerunsInput.value = stats.homeruns;
+                hitsInput.value = stats.hits;
+                pitchesInput.value = stats.pitches;
+                strikesInput.value = stats.strikes;
+                savesInput.value = stats.saves;
+            }
+        });
+
+        function updateTeamSelects() {
+            const teamNames = Object.keys(teams);
+            teamSelectForPlayer.innerHTML = '';
+            teamSelectForStats.innerHTML = '';
+            teamNames.forEach(name => {
+                teamSelectForPlayer.innerHTML += `<option value="${name}">${name}</option>`;
+                teamSelectForStats.innerHTML += `<option value="${name}">${name}</option>`;
+            });
+            updatePlayerSelectForStats();
+        }
+        
+        function updatePlayerSelectForStats() {
+            const selectedTeam = teamSelectForStats.value;
+            playerSelectForStats.innerHTML = '';
+            if (selectedTeam && teams[selectedTeam]) {
+                Object.keys(teams[selectedTeam]).forEach(playerName => {
+                    playerSelectForStats.innerHTML += `<option value="${playerName}">${playerName}</option>`;
+                });
+            }
+            // 첫 번째 선수의 데이터로 입력 폼 초기화
+            if (playerSelectForStats.options.length > 0) {
+                 playerSelectForStats.dispatchEvent(new Event('change'));
+            } else {
+                recordStatsForm.reset();
+            }
+        }
+
+        function renderTeamData() {
+            teamDataContainer.innerHTML = '';
+            for (const teamName in teams) {
+                const table = document.createElement('table');
+                table.innerHTML = `
+                    <caption><h3>${teamName}</h3></caption>
+                    <thead>
+                        <tr>
+                            <th>선수</th>
+                            <th>홈런</th>
+                            <th>안타</th>
+                            <th>총 투구 수</th>
+                            <th>스트라이크</th>
+                            <th>정확도</th>
+                            <th>세이브</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    </tbody>
+                `;
+                const tbody = table.querySelector('tbody');
+                for (const playerName in teams[teamName]) {
+                    const stats = teams[teamName][playerName];
+                    const accuracy = stats.pitches > 0 ? ((stats.strikes / stats.pitches) * 100).toFixed(2) : 0;
+                    const row = `
+                        <tr>
+                            <td>${playerName}</td>
+                            <td>${stats.homeruns}</td>
+                            <td>${stats.hits}</td>
+                            <td>${stats.pitches}</td>
+                            <td>${stats.strikes}</td>
+                            <td>${accuracy}%</td>
+                            <td>${stats.saves}</td>
+                        </tr>
+                    `;
+                    tbody.innerHTML += row;
+                }
+                teamDataContainer.appendChild(table);
+            }
+        }
+    </script>
+</body>
+</html>
